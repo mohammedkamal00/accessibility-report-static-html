@@ -1,0 +1,556 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width,initial-scale=1" />
+  <title>Accessibility Audit Dashboard (Static HTML)</title>
+
+  <!-- Tailwind via CDN for a "works anywhere" single-file dashboard -->
+  <script src="https://cdn.tailwindcss.com"></script>
+
+  <style>
+    /* Small extras (kept minimal) */
+    :root {
+      color-scheme: dark;
+    }
+    .glass {
+      background: rgba(15, 23, 42, 0.45);
+      border: 1px solid rgba(148, 163, 184, 0.18);
+      backdrop-filter: blur(10px);
+    }
+  </style>
+</head>
+
+<body class="min-h-screen bg-slate-950 text-slate-100">
+  <main class="p-4 sm:p-6 md:p-8 min-h-screen">
+    <div class="max-w-7xl mx-auto space-y-6">
+
+      <!-- Header -->
+      <div class="flex flex-col md:flex-row items-start md:items-center justify-between gap-4">
+        <div class="flex items-center gap-4">
+          <img src="/logo-3.png" alt="TestCrew Logo" class="h-12 w-auto" />
+          <div class="space-y-1">
+            <h1 class="text-2xl sm:text-3xl font-bold tracking-tight">
+          Digital Experience Analysis & Accessibility Audit Report for:
+
+            </h1>
+            <p class="text-slate-300">
+              
+            </p>
+          </div>
+        </div>
+        <div class="flex items-center gap-2">
+          <a id="websiteLink" class="px-4 py-2 rounded-xl bg-slate-800 hover:bg-slate-700 border border-slate-700 text-sm" target="_blank" rel="noreferrer">
+            Open Website
+          </a>
+          <button id="downloadJson" class="px-4 py-2 rounded-xl bg-[#5bdc96] hover:opacity-90 text-slate-950 text-sm font-semibold">
+            Export JSON
+          </button>
+        </div>
+      </div>
+
+      <!-- Top cards -->
+      <div class="grid grid-cols-1 lg:grid-cols-3 gap-6">
+        <!-- Accessibility Score -->
+        <div class="glass rounded-2xl p-6 shadow-2xl">
+          <div class="flex items-center justify-between">
+            <h2 class="text-lg font-semibold text-slate-200">Accessibility Score</h2>
+            <span id="scoreLabel" class="text-xs px-2 py-1 rounded-full bg-slate-800 border border-slate-700 text-slate-200">Calculated</span>
+          </div>
+
+          <div class="mt-6 flex items-center gap-6">
+            <div class="relative w-32 h-32">
+              <svg class="w-full h-full -rotate-90" viewBox="0 0 120 120">
+                <circle cx="60" cy="60" r="52" fill="none" stroke-width="16" class="stroke-slate-800"></circle>
+                <circle id="scoreArc" cx="60" cy="60" r="52" fill="none" stroke-width="16" class="stroke-[#5bdc96]" stroke-linecap="round"></circle>
+              </svg>
+              <div class="absolute inset-0 flex items-center justify-center">
+                <span id="accessibilityScore" class="text-4xl font-bold text-white">--</span>
+              </div>
+            </div>
+
+            <div class="flex-1">
+              <div class="text-sm text-slate-300 mb-2">Severity summary</div>
+              <div class="space-y-2 text-sm">
+                <div class="flex items-center justify-between">
+                  <span class="font-medium text-slate-300">Critical</span>
+                  <span id="critCount" class="font-bold text-red-400">0</span>
+                </div>
+                <div class="flex items-center justify-between">
+                  <span class="font-medium text-slate-300">Serious</span>
+                  <span id="serCount" class="font-bold text-purple-400">0</span>
+                </div>
+                <div class="flex items-center justify-between">
+                  <span class="font-medium text-slate-300">Moderate</span>
+                  <span id="modCount" class="font-bold text-yellow-400">0</span>
+                </div>
+                <div class="flex items-center justify-between">
+                  <span class="font-medium text-slate-300">Minor</span>
+                  <span id="minCount" class="font-bold text-slate-300">0</span>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <div class="mt-6 text-xs text-slate-400">
+            Score is derived from the presence of unique failed rules per severity (mirroring the original component logic).
+          </div>
+        </div>
+
+        <!-- Issues donut -->
+        <div class="glass rounded-2xl p-6 shadow-2xl">
+          <div class="flex items-center justify-between">
+            <h2 class="text-lg font-semibold text-slate-200">Total Issues</h2>
+            <span id="totalIssuesBadge" class="text-xs px-2 py-1 rounded-full bg-slate-800 border border-slate-700 text-slate-200">--</span>
+          </div>
+
+          <div class="mt-6 flex items-center gap-6">
+            <div class="relative w-32 h-32">
+              <svg class="w-full h-full -rotate-90" viewBox="0 0 120 120">
+                <circle cx="60" cy="60" r="52" fill="none" stroke-width="16" class="stroke-slate-800"></circle>
+                <!-- segments injected here -->
+                <g id="donutSegments"></g>
+              </svg>
+              <div class="absolute inset-0 flex items-center justify-center">
+                <span id="totalIssues" class="text-4xl font-bold text-white">--</span>
+              </div>
+            </div>
+
+            <div class="flex-1">
+              <div class="text-sm text-slate-300 mb-2">Distribution</div>
+              <ul class="space-y-2 text-sm">
+                <li class="flex items-center justify-between">
+                  <span class="flex items-center gap-2"><span class="h-3 w-3 rounded-full bg-red-500"></span><span class="text-slate-300">Critical</span></span>
+                  <span id="critCount2" class="font-bold text-slate-200">0</span>
+                </li>
+                <li class="flex items-center justify-between">
+                  <span class="flex items-center gap-2"><span class="h-3 w-3 rounded-full bg-purple-500"></span><span class="text-slate-300">Serious</span></span>
+                  <span id="serCount2" class="font-bold text-slate-200">0</span>
+                </li>
+                <li class="flex items-center justify-between">
+                  <span class="flex items-center gap-2"><span class="h-3 w-3 rounded-full bg-yellow-500"></span><span class="text-slate-300">Moderate</span></span>
+                  <span id="modCount2" class="font-bold text-slate-200">0</span>
+                </li>
+                <li class="flex items-center justify-between">
+                  <span class="flex items-center gap-2"><span class="h-3 w-3 rounded-full bg-slate-500"></span><span class="text-slate-300">Minor</span></span>
+                  <span id="minCount2" class="font-bold text-slate-200">0</span>
+                </li>
+              </ul>
+            </div>
+          </div>
+
+          <div class="mt-6 text-xs text-slate-400">
+            Donut segments are proportional to issue counts by severity.
+          </div>
+        </div>
+
+        <!-- Quick Actions -->
+        <div class="glass rounded-2xl p-6 shadow-2xl">
+          <h2 class="text-lg font-semibold text-slate-200">Quick Filters</h2>
+          <p class="text-slate-300 text-sm mt-1">Filter issues by severity or search text.</p>
+
+          <div class="mt-4 flex flex-wrap gap-2">
+            <button data-sev="ALL" class="sevBtn px-3 py-2 rounded-xl bg-slate-800 hover:bg-slate-700 border border-slate-700 text-sm">All</button>
+            <button data-sev="Critical" class="sevBtn px-3 py-2 rounded-xl bg-slate-900 hover:bg-slate-800 border border-red-700/50 text-sm text-red-300">Critical</button>
+            <button data-sev="Serious" class="sevBtn px-3 py-2 rounded-xl bg-slate-900 hover:bg-slate-800 border border-purple-700/50 text-sm text-purple-300">Serious</button>
+            <button data-sev="Moderate" class="sevBtn px-3 py-2 rounded-xl bg-slate-900 hover:bg-slate-800 border border-yellow-700/50 text-sm text-yellow-300">Moderate</button>
+            <button data-sev="Minor" class="sevBtn px-3 py-2 rounded-xl bg-slate-900 hover:bg-slate-800 border border-slate-600 text-sm text-slate-200">Minor</button>
+          </div>
+
+          <div class="mt-4">
+            <label class="text-xs text-slate-400" for="searchInput">Search</label>
+            <input id="searchInput" type="text" placeholder="Search issues..."
+              class="mt-1 w-full bg-slate-700/50 border border-slate-600 rounded-xl px-4 py-3 text-sm text-slate-100 placeholder:text-slate-400 outline-none focus:ring-2 focus:ring-[#5bdc96] transition-colors">
+          </div>
+
+          <div class="mt-4 text-xs text-slate-400">
+            Tip: Search checks <span class="text-slate-200">issue type</span>, <span class="text-slate-200">component</span>, and <span class="text-slate-200">how to fix</span>.
+          </div>
+        </div>
+      </div>
+
+      <!-- Detailed Issues Table -->
+      <div class="glass rounded-2xl p-6 shadow-2xl">
+        <div class="flex flex-col sm:flex-row justify-between items-center mb-4 gap-4">
+          <h2 class="text-xl font-semibold text-slate-200">Detailed Issues</h2>
+          <div class="text-sm text-slate-400">Showing <span id="shownCount" class="text-slate-200 font-semibold">0</span> item(s)</div>
+        </div>
+
+        <div class="overflow-x-auto">
+          <table class="w-full text-sm text-left">
+            <thead class="text-xs text-slate-400 uppercase bg-slate-700/50">
+              <tr>
+                <th scope="col" class="px-6 py-3">Issue Type</th>
+                <th scope="col" class="px-6 py-3">Severity</th>
+                <th scope="col" class="px-6 py-3">Affected Element</th>
+                <th scope="col" class="px-6 py-3">How to Fix</th>
+              </tr>
+            </thead>
+            <tbody id="issuesTbody"></tbody>
+          </table>
+        </div>
+      </div>
+
+      <!-- Understanding Issues -->
+      <div class="glass rounded-2xl p-6 shadow-2xl">
+       <h2 class="text-xl font-semibold text-slate-200 flex items-center gap-2">
+  <svg xmlns="http://www.w3.org/2000/svg"
+       fill="none"
+       viewBox="0 0 24 24"
+       stroke="currentColor"
+       stroke-width="2"
+       class="h-6 w-6 text-[#5bdc96]">
+    <path stroke-linecap="round"
+          stroke-linejoin="round"
+          d="M13 16h-1v-4h-1m1-4h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z">
+    </path>
+  </svg>
+  Understanding the Issues
+</h2>
+
+        <p class="text-slate-300 text-sm mt-1">A quick explanation of unique issue types found in this scan.</p>
+
+        <dl id="issueExplanationsList" class="mt-4 grid grid-cols-1 md:grid-cols-2 gap-4"></dl>
+      </div>
+
+      <!-- Recommendations -->
+      <div class="glass rounded-2xl p-6 shadow-2xl">
+       <h2 class="text-xl font-semibold text-slate-200 mb-4 flex items-center gap-2"><svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2" class="h-6 w-6 text-[#5bdc96]"><path stroke-linecap="round" stroke-linejoin="round" d="M9.663 17h4.673M12 3v1m6.364 1.636l-.707.707M21 12h-1M4 12H3m3.343-5.657l-.707-.707m2.828 9.9a5 5 0 117.072 0l-.548.547A3.374 3.374 0 0014 18.469V19a2 2 0 11-4 0v-.531c0-.895-.356-1.754-.988-2.386l-.548-.547z"></path></svg>  Recommendations </h2>
+        <p class="text-slate-300 text-sm mt-1">Prioritized next steps to improve accessibility and compliance.</p>
+
+        <ol id="recsList" class="mt-4 list-decimal list-inside space-y-2 text-slate-200"></ol>
+      </div>
+
+      <footer class="py-8 text-center text-xs text-slate-500">
+        Static HTML export • Works without Angular build • Tailwind CDN
+      </footer>
+    </div>
+  </main>
+
+  <script>
+    // -----------------------------
+    // Data (extracted from your Angular component)
+    // -----------------------------
+    const rawIssues = [
+      { issueType: 'color-contrast', severity: 'Serious', component: 'span#elementor-icon-list-text', htmlSnippet: '<span class="elementor-icon-list-text">CrewMation</span>', affectedPage: 'https://testcrew.com/', howToFix: 'Fix any of the following: Element\'s background color could not be determined due to a background image' },
+    { issueType: 'color-contrast', severity: 'Serious', component: 'span#elementor-icon-list-text', htmlSnippet: '<span class="elementor-icon-list-text">CrewRPA </span>', affectedPage: 'https://testcrew.com/', howToFix: 'Fix any of the following: Element\'s background color could not be determined due to a background image' },
+    { issueType: 'color-contrast', severity: 'Serious', component: 'span#elementor-icon-list-text', htmlSnippet: '<span class="elementor-icon-list-text">CrewCloud</span>', affectedPage: 'https://testcrew.com/', howToFix: 'Fix any of the following: Element\'s background color could not be determined due to a background image' },
+    { issueType: 'color-contrast', severity: 'Serious', component: 'div#jet-mega-menu-item__label', htmlSnippet: '<div class="jet-mega-menu-item__label">Products</div>', affectedPage: 'https://testcrew.com/', howToFix: 'Fix any of the following: Element\'s background color could not be determined due to a background gradient' },
+    { issueType: 'color-contrast', severity: 'Serious', component: 'div#jet-mega-menu-item__label', htmlSnippet: '<div class="jet-mega-menu-item__label">Solutions &amp; Services</div>', affectedPage: 'https://testcrew.com/', howToFix: 'Fix any of the following: Element\'s background color could not be determined due to a background gradient' },
+    { issueType: 'color-contrast', severity: 'Serious', component: 'p#', htmlSnippet: '<p>We are a team of experts helping you engineer, assure, and scale digital platforms.</p>', affectedPage: 'https://testcrew.com/', howToFix: 'Fix any of the following: Element\'s background color could not be determined due to a background gradient' },
+    { issueType: 'role-required-menu', severity: 'Critical', component: 'div#jet-mega-menu-item__inner', htmlSnippet: '<div class="jet-mega-menu-item__inner" tabindex="0" aria-label="About Us">', affectedPage: 'https://testcrew.com/', howToFix: 'Ensure that an appropriate role is set on the element. Menu elements generally carry the \'menuitem\' role.' },
+    { issueType: 'role-required-menu', severity: 'Critical', component: 'div#jet-mega-menu-item__inner', htmlSnippet: '<div class="jet-mega-menu-item__inner" tabindex="0" aria-label="Resources">', affectedPage: 'https://testcrew.com/', howToFix: 'Ensure that an appropriate role is set on the element. Menu elements generally carry the \'menuitem\' role.' },
+    { issueType: 'role-required-menu', severity: 'Critical', component: 'div#jet-mega-menu-item__inner', htmlSnippet: '<div class="jet-mega-menu-item__inner" tabindex="0" aria-label="Industries">', affectedPage: 'https://testcrew.com/', howToFix: 'Ensure that an appropriate role is set on the element. Menu elements generally carry the \'menuitem\' role.' },
+    { issueType: 'role-required-menu', severity: 'Critical', component: 'div#jet-mega-menu-item__inner', htmlSnippet: '<div class="jet-mega-menu-item__inner" tabindex="0" aria-label="Engagement Models">', affectedPage: 'https://testcrew.com/', howToFix: 'Ensure that an appropriate role is set on the element. Menu elements generally carry the \'menuitem\' role.' },
+    { issueType: 'role-required-menu', severity: 'Critical', component: 'div#jet-mega-menu-item__inner', htmlSnippet: '<div class="jet-mega-menu-item__inner" tabindex="0" aria-label="Solutions &amp; Services">', affectedPage: 'https://testcrew.com/', howToFix: 'Ensure that an appropriate role is set on the element. Menu elements generally carry the \'menuitem\' role.' },
+    { issueType: 'role-required-menu', severity: 'Critical', component: 'div#jet-mega-menu-item__inner', htmlSnippet: '<div class="jet-mega-menu-item__inner" tabindex="0" aria-label="Products">', affectedPage: 'https://testcrew.com/', howToFix: 'Ensure that an appropriate role is set on the element. Menu elements generally carry the \'menuitem\' role.' },
+    { issueType: 'menu-expand', severity: 'Serious', component: 'div#jet-mega-menu-item__inner', htmlSnippet: '<div class="jet-mega-menu-item__inner" tabindex="0" aria-label="About Us">', affectedPage: 'https://testcrew.com/', howToFix: 'Add an aria-expanded attribute to menu items with dropdowns. Set aria-expanded="false" when the dropdown is closed, and update it to "true" when the dropdown is opened.' },
+    { issueType: 'menu-expand', severity: 'Serious', component: 'div#jet-mega-menu-item__inner', htmlSnippet: '<div class="jet-mega-menu-item__inner" tabindex="0" aria-label="Resources">', affectedPage: 'https://testcrew.com/', howToFix: 'Add an aria-expanded attribute to menu items with dropdowns.' },
+    { issueType: 'menu-popup', severity: 'Serious', component: 'div#jet-mega-menu-item__inner', htmlSnippet: '<div class="jet-mega-menu-item__inner" tabindex="0" aria-label="About Us">', affectedPage: 'https://testcrew.com/', howToFix: 'Add aria-haspopup="true" to menu items with dropdowns.' },
+    { issueType: 'non-text-control-contrast', severity: 'Serious', component: 'input#elementor-field.elementor-size-lg.elementor-field-textual', htmlSnippet: '<input size="1" type="email" name="form_fields[email]" ...>', affectedPage: 'https://testcrew.com/', howToFix: 'Use sufficient contrast between non-text elements and their background to meet the 3:1 ratio.' },
+    { issueType: 'contentinfo-landmark', severity: 'Moderate', component: 'div#elementor.elementor-301.elementor-location-footer', htmlSnippet: '<div data-elementor-type="footer" ...>', affectedPage: 'https://testcrew.com/', howToFix: 'Wrap the footer content in a <footer> element.' },
+    ];
+
+    const recommendations = [
+      'Improve Color Contrast: Ensure all text and UI components have a contrast ratio of at least 4.5:1 (for normal text) and 3:1 (for large text and components) against their background.',
+    'Implement ARIA Roles for Menus: Interactive menu items should have `role="menuitem"`. Dropdowns should use `aria-haspopup="true"` and manage the `aria-expanded` attribute to indicate their state.',
+    'Use Semantic Landmarks: Wrap main content in `<main>`, headers in `<header>`, and footers in `<footer>` to improve navigation for screen reader users.',
+    'Provide Clear Labels for Controls: Ensure all input fields, buttons, and other controls have programmatically associated labels to help users understand their purpose.',
+    'Manage Keyboard Focus: Ensure all interactive elements are keyboard-accessible and focusable, and that the focus order is logical and follows the visual layout.'
+    ];
+
+    const issueExplanations = {
+      'color-contrast': {
+      title: 'Insufficient Color Contrast',
+      description: 'Text and interactive elements do not have enough contrast with their background, making them difficult to read for users with visual impairments.'
+    },
+    'role-required-menu': {
+      title: 'Missing ARIA Roles for Menus',
+      description: 'Menu components lack the necessary ARIA (Accessible Rich Internet Applications) roles, such as "menuitem", which prevents screen readers from identifying and interacting with them correctly.'
+    },
+    'menu-expand': {
+      title: 'Missing Dropdown State Indicators',
+      description: 'Menu items that open submenus are missing the `aria-expanded` attribute. This attribute is crucial for screen reader users to know whether a dropdown is open or closed.'
+    },
+    'menu-popup': {
+      title: 'Missing Popup Indicators for Menus',
+      description: 'Menu items with dropdowns are missing the `aria-haspopup` attribute, which informs assistive technologies that an element triggers a popup menu.'
+    },
+    'non-text-control-contrast': {
+      title: 'Poor Non-Text Contrast',
+      description: 'Visual boundaries and states of user interface components (like input borders or focus indicators) do not have sufficient contrast, making them hard to perceive.'
+    },
+    'contentinfo-landmark': {
+      title: 'Missing Footer Landmark',
+      description: 'The footer section of the page is not wrapped in a `<footer>` element, making it difficult for screen reader users to quickly navigate to the content information area.'
+    }
+    };
+
+    // If your dataset provides a website link inside items, we pick the first one.
+    const firstPage = rawIssues.find(x => x.affectedPage)?.affectedPage || 'https://example.com/';
+    document.getElementById('websiteLink').href = firstPage;
+
+    const severities = ['Critical','Serious','Moderate','Minor'];
+
+    function severityColorClass(sev, type='text') {
+      switch(sev) {
+        case 'Critical': return `${type}-red-500`;
+        case 'Serious': return `${type}-purple-500`;
+        case 'Moderate': return `${type}-yellow-500`;
+        case 'Minor': return `${type}-slate-500`;
+        default: return `${type}-gray-500`;
+      }
+    }
+
+    function buildSeverityDetails(issues) {
+      const summary = {
+        Critical: { name:'Critical', passedRules:14, color:'text-red-500', issueCount:0, failedRules:0, scoreImpact:0 },
+        Serious:  { name:'Serious',  passedRules:20, color:'text-purple-500', issueCount:0, failedRules:0, scoreImpact:0 },
+        Moderate: { name:'Moderate', passedRules:5,  color:'text-yellow-500', issueCount:0, failedRules:0, scoreImpact:0 },
+        Minor:    { name:'Minor',    passedRules:3,  color:'text-slate-500', issueCount:0, failedRules:0, scoreImpact:0 },
+      };
+
+      // Count issues per severity
+      for (const issue of issues) {
+        if (summary[issue.severity]) summary[issue.severity].issueCount++;
+      }
+
+      // Unique failed rule types per severity (based on issueType uniqueness)
+      const failedRulesByType = {
+        Critical: new Set(),
+        Serious: new Set(),
+        Moderate: new Set(),
+        Minor: new Set(),
+      };
+      for (const issue of issues) {
+        if (failedRulesByType[issue.severity]) failedRulesByType[issue.severity].add(issue.issueType);
+      }
+      summary.Critical.failedRules = failedRulesByType.Critical.size;
+      summary.Serious.failedRules  = failedRulesByType.Serious.size;
+      summary.Moderate.failedRules = failedRulesByType.Moderate.size;
+      summary.Minor.failedRules    = failedRulesByType.Minor.size;
+
+      if (summary.Critical.failedRules > 0) summary.Critical.scoreImpact = -5;
+      if (summary.Serious.failedRules  > 0) summary.Serious.scoreImpact  = -15;
+      if (summary.Moderate.failedRules > 0) summary.Moderate.scoreImpact = -2;
+
+      return summary;
+    }
+
+    function calcScore(details) {
+      return 100 + details.Critical.scoreImpact + details.Serious.scoreImpact + details.Moderate.scoreImpact + details.Minor.scoreImpact;
+    }
+
+    function renderScoreGauge(score) {
+      const circumference = 2 * Math.PI * 52;
+      const arcLength = (Math.max(0, Math.min(100, score)) / 100) * circumference;
+      const arc = document.getElementById('scoreArc');
+      arc.setAttribute('stroke-dasharray', `${arcLength} ${circumference}`);
+    }
+
+    function donutSegments(details, total) {
+      if (!total) return [];
+      const circumference = 2 * Math.PI * 52;
+      let offset = 0;
+      return severities.map(sev => {
+        const count = details[sev].issueCount;
+        const arcLength = (count / total) * circumference;
+        const seg = {
+          severity: sev,
+          colorClass: severityColorClass(sev, 'stroke'),
+          strokeDasharray: `${arcLength} ${circumference}`,
+          offset
+        };
+        offset += arcLength;
+        return seg;
+      });
+    }
+
+    function renderDonut(details) {
+      const total = rawIssues.length;
+      const g = document.getElementById('donutSegments');
+      g.innerHTML = '';
+      const segments = donutSegments(details, total);
+      for (const seg of segments) {
+        const c = document.createElementNS('http://www.w3.org/2000/svg', 'circle');
+        c.setAttribute('cx','60'); c.setAttribute('cy','60'); c.setAttribute('r','52');
+        c.setAttribute('fill','none'); c.setAttribute('stroke-width','16');
+        c.setAttribute('stroke-linecap','butt');
+        c.setAttribute('class', seg.colorClass);
+        c.setAttribute('stroke-dasharray', seg.strokeDasharray);
+        c.setAttribute('stroke-dashoffset', (-seg.offset).toString());
+        g.appendChild(c);
+      }
+    }
+
+    function uniqueIssuesExplained(issues) {
+      const uniqueTypes = Array.from(new Set(issues.map(i => i.issueType)));
+      return uniqueTypes
+        .map(t => ({ type: t, details: issueExplanations[t] }))
+        .filter(x => x.details);
+    }
+
+    // -----------------------------
+    // Filtering
+    // -----------------------------
+    let activeSeverity = 'ALL';
+    let filterTerm = '';
+
+    function applyFilters() {
+      const term = (filterTerm || '').toLowerCase();
+      return rawIssues.filter(issue => {
+        const sevOk = (activeSeverity === 'ALL') ? true : issue.severity === activeSeverity;
+        if (!sevOk) return false;
+        if (!term) return true;
+        return (issue.issueType || '').toLowerCase().includes(term) ||
+               (issue.component || '').toLowerCase().includes(term) ||
+               (issue.howToFix || '').toLowerCase().includes(term);
+      });
+    }
+
+    function renderTable(issues) {
+      const tbody = document.getElementById('issuesTbody');
+      tbody.innerHTML = '';
+
+      if (!issues.length) {
+        const tr = document.createElement('tr');
+        tr.innerHTML = `<td colspan="4" class="text-center py-8 text-slate-400">No issues found matching your search.</td>`;
+        tbody.appendChild(tr);
+        document.getElementById('shownCount').textContent = '0';
+        return;
+      }
+
+      for (const issue of issues) {
+        const tr = document.createElement('tr');
+        tr.className = 'border-b border-slate-700/50 hover:bg-slate-700/20 transition-colors';
+        const sevBg = {
+          Critical: 'bg-red-500/10 text-red-300 border-red-500/20',
+          Serious: 'bg-purple-500/10 text-purple-300 border-purple-500/20',
+          Moderate: 'bg-yellow-500/10 text-yellow-200 border-yellow-500/20',
+          Minor: 'bg-slate-500/10 text-slate-200 border-slate-500/20',
+        }[issue.severity] || 'bg-slate-500/10 text-slate-200 border-slate-500/20';
+
+        tr.innerHTML = `
+          <td class="px-6 py-4 font-medium text-slate-200">${escapeHtml(issue.issueType)}</td>
+          <td class="px-6 py-4">
+            <span class="px-3 py-1 text-xs font-semibold rounded-full border ${sevBg}">
+              ${escapeHtml(issue.severity)}
+            </span>
+          </td>
+          <td class="px-6 py-4 text-slate-300">${escapeHtml(issue.component)}</td>
+          <td class="px-6 py-4 text-slate-300">${escapeHtml(issue.howToFix)}</td>
+        `;
+        tbody.appendChild(tr);
+      }
+      document.getElementById('shownCount').textContent = String(issues.length);
+    }
+
+    function renderExplanations(issues) {
+      const list = document.getElementById('issueExplanationsList');
+      list.innerHTML = '';
+      const uniq = uniqueIssuesExplained(issues);
+
+      for (const item of uniq) {
+        const div = document.createElement('div');
+        div.className = 'rounded-2xl p-4 bg-slate-900/40 border border-slate-700';
+        div.innerHTML = `
+          <dt class="font-semibold text-slate-100">${escapeHtml(item.details.title)}</dt>
+          <dd class="mt-1 text-slate-300 text-sm">${escapeHtml(item.details.description)}</dd>
+          <div class="mt-2 text-xs text-slate-500">Type: <span class="text-slate-300">${escapeHtml(item.type)}</span></div>
+        `;
+        list.appendChild(div);
+      }
+    }
+
+    function renderRecommendations() {
+      const list = document.getElementById('recsList');
+      list.innerHTML = '';
+      for (const rec of recommendations) {
+        const li = document.createElement('li');
+        li.textContent = rec;
+        list.appendChild(li);
+      }
+    }
+
+    function updateTopStats(details) {
+      const total = rawIssues.length;
+      document.getElementById('totalIssues').textContent = String(total);
+      document.getElementById('totalIssuesBadge').textContent = `${total} issues`;
+
+      document.getElementById('critCount').textContent = String(details.Critical.issueCount);
+      document.getElementById('serCount').textContent  = String(details.Serious.issueCount);
+      document.getElementById('modCount').textContent  = String(details.Moderate.issueCount);
+      document.getElementById('minCount').textContent  = String(details.Minor.issueCount);
+
+      document.getElementById('critCount2').textContent = String(details.Critical.issueCount);
+      document.getElementById('serCount2').textContent  = String(details.Serious.issueCount);
+      document.getElementById('modCount2').textContent  = String(details.Moderate.issueCount);
+      document.getElementById('minCount2').textContent  = String(details.Minor.issueCount);
+
+      const score = calcScore(details);
+      document.getElementById('accessibilityScore').textContent = String(score);
+      renderScoreGauge(score);
+      renderDonut(details);
+    }
+
+    function escapeHtml(v) {
+      if (v == null) return '';
+      return String(v)
+        .replaceAll('&', '&amp;')
+        .replaceAll('<', '&lt;')
+        .replaceAll('>', '&gt;')
+        .replaceAll('"', '&quot;')
+        .replaceAll("'", '&#039;');
+    }
+
+    function rerenderAll() {
+      const details = buildSeverityDetails(rawIssues);
+      updateTopStats(details);
+      const filtered = applyFilters();
+      renderTable(filtered);
+      renderExplanations(rawIssues);
+      renderRecommendations();
+    }
+
+    // -----------------------------
+    // Wire UI
+    // -----------------------------
+    document.getElementById('searchInput').addEventListener('input', (e) => {
+      filterTerm = e.target.value || '';
+      renderTable(applyFilters());
+    });
+
+    document.querySelectorAll('.sevBtn').forEach(btn => {
+      btn.addEventListener('click', () => {
+        activeSeverity = btn.getAttribute('data-sev') || 'ALL';
+        document.querySelectorAll('.sevBtn').forEach(b => b.classList.remove('ring-2','ring-[#5bdc96]'));
+        btn.classList.add('ring-2','ring-[#5bdc96]');
+        renderTable(applyFilters());
+      });
+    });
+
+    document.getElementById('downloadJson').addEventListener('click', () => {
+      const data = {
+        generatedAt: new Date().toISOString(),
+        website: firstPage,
+        totals: {
+          totalIssues: rawIssues.length,
+          bySeverity: severities.reduce((acc, s) => (acc[s] = rawIssues.filter(x => x.severity === s).length, acc), {})
+        },
+        issues: rawIssues,
+        recommendations
+      };
+      const blob = new Blob([JSON.stringify(data, null, 2)], { type: 'application/json' });
+      const a = document.createElement('a');
+      a.href = URL.createObjectURL(blob);
+      a.download = 'accessibility-audit-export.json';
+      a.click();
+      URL.revokeObjectURL(a.href);
+    });
+
+    // init
+    rerenderAll();
+    document.querySelector('.sevBtn[data-sev="ALL"]').classList.add('ring-2','ring-[#5bdc96]');
+  </script>
+</body>
+</html>
